@@ -1,0 +1,2131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Mi Billetera 3M</title>
+
+    <!-- Configuración para App Web en iPhone (iOS Safari PWA / Pantalla de Inicio) -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="Billetera 3M">
+    <meta name="theme-color" content="#0b1220">
+
+    <!-- Ícono SVG embebido para pantalla de inicio de iPhone -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%230F172A'/><circle cx='90' cy='90' r='55' fill='%2310B981' fill-opacity='0.2'/><text x='90' y='108' font-family='system-ui, sans-serif' font-size='64' font-weight='bold' fill='%2310B981' text-anchor='middle'>$</text></svg>">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Fuente Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#1E293B',
+                            900: '#0F172A',
+                            950: '#090D16'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Variables de área segura para iPhone (Notch, Dynamic Island y barra inferior) */
+        :root {
+            --sat: env(safe-area-inset-top, 20px);
+            --sab: env(safe-area-inset-bottom, 20px);
+        }
+
+        html {
+            background-color: #0b1220;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-font-smoothing: antialiased;
+            overscroll-behavior-y: none;
+            user-select: none;
+        }
+
+        body {
+            background-color: #F5F7FA;
+            color: #0F172A;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        input, select, textarea {
+            user-select: text;
+            font-size: 16px !important; /* Evita el zoom automático de Safari al enfocar campos */
+        }
+
+        .safe-top {
+            padding-top: calc(16px + var(--sat));
+        }
+
+        .safe-bottom {
+            padding-bottom: max(12px, var(--sab));
+        }
+
+        /* Cabecera superior opaca y limpia sin franjas fijas ni desenfoques que corten la pantalla en iOS */
+        .app-top-header {
+            position: relative;
+            background-color: #0b1220;
+        }
+
+        .main-content {
+            background-color: #F5F7FA;
+            min-height: calc(100dvh - 88px);
+            padding-bottom: calc(96px + var(--sab));
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .tab-view {
+            animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .btn-press:active {
+            transform: scale(0.97);
+            transition: transform 0.1s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ENCABEZADO SUPERIOR SÓLIDO Y LIMPIO -->
+    <header class="app-top-header text-white safe-top px-5 pb-5 rounded-b-3xl shadow-lg z-30">
+        <div class="max-w-lg mx-auto flex items-center justify-between">
+            <div>
+                <p class="text-xs font-semibold text-slate-300 uppercase tracking-wider" id="headerDate">Hoy</p>
+                <h1 class="text-xl font-bold tracking-tight flex items-center gap-2">
+                    <span>Mi Billetera</span>
+                    <span class="text-xs font-semibold bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30">3 Monedas</span>
+                </h1>
+            </div>
+            <div class="flex items-center gap-2">
+                <!-- Botón Guía Agregar a Inicio en iPhone -->
+                <button type="button" onclick="openModal('installModal')" class="p-2.5 rounded-full bg-slate-800/90 text-slate-200 hover:text-white btn-press" title="Agregar a inicio en iPhone" aria-label="Cómo agregar a inicio">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                    </svg>
+                </button>
+                <!-- Botón Respaldo y Ajustes -->
+                <button type="button" onclick="openModal('settingsModal')" class="p-2.5 rounded-full bg-slate-800/90 text-slate-200 hover:text-white btn-press" title="Respaldo y Ajustes" aria-label="Ajustes">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 max-w-lg w-full mx-auto px-4 pt-5 main-content">
+
+        <!-- ========================================== -->
+        <!-- VISTA 1: SALDOS (PANTALLA PRINCIPAL)       -->
+        <!-- ========================================== -->
+        <section id="view-saldos" class="tab-view space-y-5">
+
+            <!-- Tarjeta: Frase o Tip Financiero del Día -->
+            <div class="bg-gradient-to-br from-navy-900 via-navy-800 to-slate-900 text-white p-4 rounded-2xl shadow-md relative overflow-hidden">
+                <div class="flex items-start justify-between gap-2 mb-1.5">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 uppercase tracking-wider">
+                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zM8 16v-1h4v1a2 2 0 11-4 0zM12 14c.015-.34.208-.646.477-.859a4 4 0 10-4.954 0c.27.213.462.519.476.859h4.002z"/>
+                        </svg>
+                        Tip Financiero del Día
+                    </span>
+                    <button type="button" onclick="nextQuote()" class="text-xs text-slate-300 hover:text-white bg-white/10 px-2.5 py-1 rounded-full btn-press transition" title="Ver otro consejo">
+                        Otro tip ↻
+                    </button>
+                </div>
+                <p id="dailyQuoteText" class="text-sm leading-relaxed text-slate-100 font-medium italic">
+                    "No ahorres lo que queda después de gastar, gasta lo que queda después de ahorrar."
+                </p>
+                <p id="dailyQuoteAuthor" class="text-xs text-emerald-300/90 font-semibold mt-2">
+                    — Warren Buffett
+                </p>
+            </div>
+
+            <!-- Sección: Dinero Disponible Real -->
+            <div>
+                <div class="flex items-center justify-between mb-3 px-1">
+                    <h2 class="text-sm font-bold text-slate-700 uppercase tracking-wide">Disponible para usar</h2>
+                    <span class="text-xs text-slate-400 font-medium">Toca una moneda</span>
+                </div>
+
+                <div class="space-y-3">
+                    <!-- Tarjeta USD -->
+                    <div onclick="openCurrencyLedger('USD')" role="button" tabindex="0" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 hover:border-emerald-200 flex items-center justify-between cursor-pointer btn-press transition">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            <div class="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 font-extrabold text-lg shrink-0">
+                                $
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold text-slate-400 uppercase">Dólares (USD)</p>
+                                <p id="mainBalanceUSD" class="text-2xl font-extrabold text-slate-900 tracking-tight truncate">$0,00</p>
+                                <p class="text-[11px] font-semibold text-emerald-600 mt-0.5">Ver saldo contable →</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="event.stopPropagation(); quickAction('USD')" class="px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold btn-press border border-slate-200/70 shrink-0">
+                            + Mover
+                        </button>
+                    </div>
+
+                    <!-- Tarjeta Bolívares (VES) - Abre selector de bancos -->
+                    <div onclick="openCurrencyLedger('VES')" role="button" tabindex="0" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 hover:border-blue-200 flex items-center justify-between cursor-pointer btn-press transition">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            <div class="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 font-extrabold text-base shrink-0">
+                                Bs.
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold text-slate-400 uppercase">Bolívares (VES)</p>
+                                <p id="mainBalanceVES" class="text-2xl font-extrabold text-slate-900 tracking-tight truncate">Bs. 0,00</p>
+                                <p class="text-[11px] font-semibold text-blue-600 mt-0.5">Ver bancos y saldo contable →</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="event.stopPropagation(); quickAction('VES')" class="px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold btn-press border border-slate-200/70 shrink-0">
+                            + Mover
+                        </button>
+                    </div>
+
+                    <!-- Tarjeta Pesos (COP) -->
+                    <div onclick="openCurrencyLedger('COP')" role="button" tabindex="0" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 hover:border-amber-200 flex items-center justify-between cursor-pointer btn-press transition">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            <div class="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 font-extrabold text-base shrink-0">
+                                COP
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold text-slate-400 uppercase">Pesos (COP)</p>
+                                <p id="mainBalanceCOP" class="text-2xl font-extrabold text-slate-900 tracking-tight truncate">$0</p>
+                                <p class="text-[11px] font-semibold text-amber-600 mt-0.5">Ver saldo contable →</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="event.stopPropagation(); quickAction('COP')" class="px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold btn-press border border-slate-200/70 shrink-0">
+                            + Mover
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Resumen Rápido de Ahorros Apartados -->
+            <div class="bg-emerald-950 text-white p-4 rounded-2xl shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-300">Dinero Apartado en Ahorros</h3>
+                    </div>
+                    <button type="button" onclick="switchTab('ahorros')" class="text-xs font-semibold text-emerald-300 hover:text-white underline">
+                        Gestionar →
+                    </button>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="bg-white/10 rounded-xl p-2.5">
+                        <p class="text-[11px] text-emerald-200/80 font-medium">USD</p>
+                        <p id="miniSavingsUSD" class="text-sm font-bold truncate mt-0.5">$0,00</p>
+                    </div>
+                    <div class="bg-white/10 rounded-xl p-2.5">
+                        <p class="text-[11px] text-emerald-200/80 font-medium">Bolívares</p>
+                        <p id="miniSavingsVES" class="text-sm font-bold truncate mt-0.5">Bs. 0,00</p>
+                    </div>
+                    <div class="bg-white/10 rounded-xl p-2.5">
+                        <p class="text-[11px] text-emerald-200/80 font-medium">Pesos</p>
+                        <p id="miniSavingsCOP" class="text-sm font-bold truncate mt-0.5">$0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Últimos Movimientos Recientes -->
+            <div>
+                <div class="flex items-center justify-between mb-3 px-1">
+                    <h2 class="text-sm font-bold text-slate-700 uppercase tracking-wide">Últimos Movimientos</h2>
+                    <button type="button" onclick="switchTab('historial')" class="text-xs font-semibold text-blue-600 hover:underline">
+                        Ver todos
+                    </button>
+                </div>
+
+                <div id="recentTransactionsList" class="space-y-2.5">
+                    <!-- Se llena dinámicamente -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VISTA 2: REGISTRAR MOVIMIENTO (+)          -->
+        <!-- ========================================== -->
+        <section id="view-registrar" class="tab-view hidden space-y-5">
+            <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100">
+                <h2 class="text-lg font-extrabold text-slate-900 mb-4">Registrar Movimiento</h2>
+
+                <form id="transactionForm" onsubmit="handleTransactionSubmit(event)" class="space-y-4">
+
+                    <!-- 1. Tipo de Movimiento -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">¿Qué deseas registrar?</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="selectTxType('entrada')" id="btn-type-entrada" class="tx-type-btn py-3 px-3 rounded-2xl border-2 text-sm font-bold flex items-center justify-center gap-2 transition btn-press">
+                                <span class="text-base">↓</span> Entrada
+                            </button>
+                            <button type="button" onclick="selectTxType('salida')" id="btn-type-salida" class="tx-type-btn py-3 px-3 rounded-2xl border-2 text-sm font-bold flex items-center justify-center gap-2 transition btn-press">
+                                <span class="text-base">↑</span> Salida / Gasto
+                            </button>
+                            <button type="button" onclick="selectTxType('ahorro_in')" id="btn-type-ahorro_in" class="tx-type-btn py-3 px-3 rounded-2xl border-2 text-sm font-bold flex items-center justify-center gap-2 transition btn-press">
+                                <span class="text-base">🔒</span> Enviar a Ahorro
+                            </button>
+                            <button type="button" onclick="selectTxType('ahorro_out')" id="btn-type-ahorro_out" class="tx-type-btn py-3 px-3 rounded-2xl border-2 text-sm font-bold flex items-center justify-center gap-2 transition btn-press">
+                                <span class="text-base">🔓</span> Retirar de Ahorro
+                            </button>
+                        </div>
+                        <input type="hidden" id="txType" value="entrada">
+                    </div>
+
+                    <!-- Aviso explicativo según el tipo elegido -->
+                    <div id="txTypeHint" class="text-xs bg-emerald-50 text-emerald-800 p-3 rounded-xl font-medium border border-emerald-100">
+                        Suma dinero como Entrada en la moneda seleccionada.
+                    </div>
+
+                    <!-- 2. Selector de Moneda -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Moneda</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" onclick="selectCurrency('USD')" id="btn-curr-USD" class="curr-btn py-3 rounded-2xl border-2 font-bold text-sm transition btn-press">
+                                $ USD
+                            </button>
+                            <button type="button" onclick="selectCurrency('VES')" id="btn-curr-VES" class="curr-btn py-3 rounded-2xl border-2 font-bold text-sm transition btn-press">
+                                Bs. VES
+                            </button>
+                            <button type="button" onclick="selectCurrency('COP')" id="btn-curr-COP" class="curr-btn py-3 rounded-2xl border-2 font-bold text-sm transition btn-press">
+                                $ COP
+                            </button>
+                        </div>
+                        <input type="hidden" id="txCurrency" value="USD">
+                    </div>
+
+                    <!-- 3. Monto (con coma o punto decimal) -->
+                    <div>
+                        <label for="txAmount" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Monto</label>
+                        <div class="relative">
+                            <span id="amountPrefix" class="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-extrabold text-slate-400">$</span>
+                            <input type="text" id="txAmount" inputmode="decimal" autocomplete="off" placeholder="0,00"
+                                oninput="sanitizeDecimalInput(this)"
+                                class="w-full pl-12 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-2xl font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-navy-900 focus:bg-white transition">
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-1">Puedes escribir coma (,) o punto (.) para los decimales</p>
+                    </div>
+
+                    <!-- 3.5 Selector de Banco (solo cuando la moneda es VES / Bs.) -->
+                    <div id="vesBankFieldContainer" class="hidden">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="txBank" class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Banco / Cuenta en Bs.</label>
+                            <button type="button" onclick="openAddBankModal('form')" class="text-xs font-bold text-blue-600 hover:text-blue-800">
+                                + Agregar banco
+                            </button>
+                        </div>
+                        <select id="txBank" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-900 focus:bg-white">
+                            <!-- Opciones de bancos en Bs. -->
+                        </select>
+                    </div>
+
+                    <!-- 4. Descripción (Precargada o Crear Nueva) -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="txDescription" class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Descripción</label>
+                            <button type="button" onclick="toggleNewCategoryBox()" class="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                                <span>+ Nueva descripción</span>
+                            </button>
+                        </div>
+
+                        <!-- Caja para crear nueva descripción personalizada -->
+                        <div id="newCategoryBox" class="hidden mb-2.5 p-3 bg-blue-50/80 border border-blue-200 rounded-2xl flex gap-2">
+                            <input type="text" id="newCategoryInput" placeholder="Ej: Cambio a Bs., Pago cliente, Mercado..."
+                                class="flex-1 bg-white border border-blue-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <button type="button" onclick="addNewCategory()" class="bg-blue-600 text-white px-3.5 py-2 rounded-xl text-xs font-bold btn-press">
+                                Guardar
+                            </button>
+                        </div>
+
+                        <select id="txDescription" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-900 focus:bg-white">
+                            <!-- Opciones generadas por JS -->
+                        </select>
+                    </div>
+
+                    <!-- 5. Detalle adicional opcional -->
+                    <div>
+                        <label for="txNote" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Detalle adicional (Opcional)</label>
+                        <input type="text" id="txNote" placeholder="Ej: Detalle del movimiento o referencia..."
+                            class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-900 focus:bg-white">
+                    </div>
+
+                    <!-- 6. Fecha del día -->
+                    <div>
+                        <label for="txDate" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Fecha del movimiento</label>
+                        <input type="date" id="txDate" required
+                            class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-900 focus:bg-white">
+                    </div>
+
+                    <!-- Botón Guardar -->
+                    <button type="submit" class="w-full py-4 bg-navy-900 hover:bg-navy-800 text-white font-bold text-base rounded-2xl shadow-lg shadow-navy-900/20 btn-press transition mt-2">
+                        Guardar Movimiento
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VISTA 3: AHORROS (APARTADO SEPARADO)       -->
+        <!-- ========================================== -->
+        <section id="view-ahorros" class="tab-view hidden space-y-5">
+            <div class="bg-gradient-to-br from-emerald-900 to-teal-950 text-white p-5 rounded-3xl shadow-md">
+                <div class="flex items-center gap-2.5 mb-1.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-300">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-extrabold leading-tight">Apartado de Ahorros</h2>
+                        <p class="text-xs text-emerald-200/80">Separado de tu saldo disponible para usar</p>
+                    </div>
+                </div>
+                <p class="text-[11px] text-emerald-200/70 mt-2">
+                    Al enviar dinero a ahorro se registra como Salida en tu saldo disponible para que lo veas reflejado en el saldo contable de la moneda.
+                </p>
+            </div>
+
+            <!-- Tarjetas de Ahorro por Moneda -->
+            <div class="space-y-3">
+                <!-- Ahorro USD -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-emerald-100">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <span class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Ahorro en Dólares</span>
+                            <p id="savingsBalanceUSD" class="text-2xl font-extrabold text-slate-900 mt-0.5">$0,00</p>
+                        </div>
+                        <button type="button" onclick="openCurrencyLedger('USD')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">
+                            USD • Ver libro
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="quickSavingsAction('USD', 'ahorro_in')" class="py-2.5 px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold btn-press">
+                            + Enviar a ahorro
+                        </button>
+                        <button type="button" onclick="quickSavingsAction('USD', 'ahorro_out')" class="py-2.5 px-3 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold btn-press">
+                            Retirar de ahorro
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Ahorro Bolívares -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-blue-100">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <span class="text-xs font-bold text-blue-600 uppercase tracking-wider">Ahorro en Bolívares</span>
+                            <p id="savingsBalanceVES" class="text-2xl font-extrabold text-slate-900 mt-0.5">Bs. 0,00</p>
+                        </div>
+                        <button type="button" onclick="openCurrencyLedger('VES')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">
+                            VES • Ver bancos
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="quickSavingsAction('VES', 'ahorro_in')" class="py-2.5 px-3 rounded-xl bg-blue-600 text-white text-xs font-bold btn-press">
+                            + Enviar a ahorro
+                        </button>
+                        <button type="button" onclick="quickSavingsAction('VES', 'ahorro_out')" class="py-2.5 px-3 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold btn-press">
+                            Retirar de ahorro
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Ahorro Pesos -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-amber-100">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <span class="text-xs font-bold text-amber-600 uppercase tracking-wider">Ahorro en Pesos</span>
+                            <p id="savingsBalanceCOP" class="text-2xl font-extrabold text-slate-900 mt-0.5">$0</p>
+                        </div>
+                        <button type="button" onclick="openCurrencyLedger('COP')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 text-xs font-bold">
+                            COP • Ver libro
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="quickSavingsAction('COP', 'ahorro_in')" class="py-2.5 px-3 rounded-xl bg-amber-600 text-white text-xs font-bold btn-press">
+                            + Enviar a ahorro
+                        </button>
+                        <button type="button" onclick="quickSavingsAction('COP', 'ahorro_out')" class="py-2.5 px-3 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold btn-press">
+                            Retirar de ahorro
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Historial exclusivo de Ahorros -->
+            <div>
+                <h3 class="text-sm font-bold text-slate-700 uppercase tracking-wide mb-3 px-1">Movimientos de Ahorro</h3>
+                <div id="savingsHistoryList" class="space-y-2.5">
+                    <!-- Dinámico -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VISTA 4: HISTORIAL COMPLETO Y FILTROS      -->
+        <!-- ========================================== -->
+        <section id="view-historial" class="tab-view hidden space-y-4">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                <h2 class="text-lg font-extrabold text-slate-900">Historial General</h2>
+
+                <!-- Buscador -->
+                <div class="relative">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    <input type="text" id="historySearch" oninput="renderHistory()" placeholder="Buscar por descripción o detalle..."
+                        class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-navy-900">
+                </div>
+
+                <!-- Filtros por Moneda y Tipo -->
+                <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                    <select id="filterCurrency" onchange="renderHistory()" class="bg-slate-100 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl border-none focus:ring-2 focus:ring-navy-900">
+                        <option value="ALL">Todas las monedas</option>
+                        <option value="USD">Solo Dólares ($)</option>
+                        <option value="VES">Solo Bolívares (Bs.)</option>
+                        <option value="COP">Solo Pesos (COP)</option>
+                    </select>
+
+                    <select id="filterType" onchange="renderHistory()" class="bg-slate-100 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl border-none focus:ring-2 focus:ring-navy-900">
+                        <option value="ALL">Todos los tipos</option>
+                        <option value="entrada">Entradas</option>
+                        <option value="salida">Salidas / Gastos</option>
+                        <option value="ahorro">Movimientos de Ahorro</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="fullHistoryList" class="space-y-4">
+                <!-- Dinámico agrupado por fecha -->
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VISTA 5: SALDO CONTABLE POR MONEDA / BANCO -->
+        <!-- ========================================== -->
+        <section id="view-contable" class="tab-view hidden space-y-4">
+            <!-- Barra superior para regresar a Saldos o Bancos Bs. -->
+            <div class="flex items-center justify-between gap-2">
+                <button type="button" id="ledgerBackBtn" onclick="handleLedgerBack()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold shadow-sm btn-press">
+                    <span id="ledgerBackLabel">← Volver a Saldos</span>
+                </button>
+                <button type="button" id="ledgerAddBtn" class="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-navy-900 text-white text-xs font-bold shadow-sm btn-press">
+                    <span>+ Nuevo movimiento</span>
+                </button>
+            </div>
+
+            <!-- Cabecera del Saldo Contable de la Moneda o Banco -->
+            <div id="ledgerHeaderCard" class="bg-navy-900 text-white p-5 rounded-3xl shadow-md space-y-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p id="ledgerCurrencySubtitle" class="text-xs font-semibold uppercase tracking-wider text-slate-300">Saldo Contable</p>
+                        <h2 id="ledgerCurrencyTitle" class="text-xl font-extrabold">Dólares (USD)</h2>
+                    </div>
+                    <span id="ledgerCurrencyBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-white/15 text-white">USD</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <div class="bg-white/10 rounded-2xl p-3">
+                        <p class="text-[11px] text-slate-300 font-medium">Saldo Disponible</p>
+                        <p id="ledgerAvailableBalance" class="text-lg font-extrabold mt-0.5 truncate">$0,00</p>
+                    </div>
+                    <div class="bg-emerald-500/15 border border-emerald-400/20 rounded-2xl p-3">
+                        <p class="text-[11px] text-emerald-200 font-medium">En Ahorros</p>
+                        <p id="ledgerSavingsBalance" class="text-lg font-extrabold text-emerald-300 mt-0.5 truncate">$0,00</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Libro Contable: Fecha, Entrada, Salida y Descripción -->
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden">
+                <div class="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <h3 class="text-sm font-extrabold text-slate-800">Detalle Contable de Movimientos</h3>
+                        <p class="text-[11px] text-slate-400">Toca fecha, descripción o monto para ver/editar</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" id="toggleLedgerFilterBtn" onclick="toggleLedgerFilterPanel()"
+                            class="inline-flex items-center gap-1 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-xl btn-press transition">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
+                            </svg>
+                            <span id="toggleLedgerFilterText">Filtrar</span>
+                        </button>
+                        <span id="ledgerCountBadge" class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-1.5 rounded-xl">0</span>
+                    </div>
+                </div>
+
+                <!-- Filtro colapsable por día exacto o rango de fechas (oculto por defecto) -->
+                <div id="ledgerFilterPanel" class="hidden px-3.5 py-3 bg-slate-50/90 border-b border-slate-100 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Filtrar por fecha</span>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="setLedgerTodayFilter()" class="text-[11px] font-bold text-navy-900 bg-white border border-slate-200 px-2.5 py-1 rounded-lg btn-press">
+                                Hoy
+                            </button>
+                            <button type="button" id="ledgerClearDateFilterBtn" onclick="clearLedgerDateFilter()" class="hidden text-[11px] font-bold text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-lg btn-press">
+                                Limpiar
+                            </button>
+                            <button type="button" onclick="toggleLedgerFilterPanel(false)" class="text-[11px] font-bold text-slate-500 bg-white border border-slate-200 px-2 py-1 rounded-lg btn-press">
+                                Cerrar
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label for="ledgerFilterFrom" class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Desde / Día</label>
+                            <input type="date" id="ledgerFilterFrom" onchange="handleLedgerFromDateChange()"
+                                class="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-900">
+                        </div>
+                        <div>
+                            <label for="ledgerFilterTo" class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Hasta</label>
+                            <input type="date" id="ledgerFilterTo" onchange="renderCurrencyLedger(activeLedgerCurrency, activeLedgerBank)"
+                                class="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-900">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Encabezado de columnas tipo tabla contable -->
+                <div class="grid grid-cols-12 gap-1.5 px-3.5 py-2.5 bg-slate-50 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wide">
+                    <div class="col-span-2">Fecha</div>
+                    <div class="col-span-4">Descripción</div>
+                    <div class="col-span-3 text-right text-emerald-700">Entrada</div>
+                    <div class="col-span-3 text-right text-rose-700">Salida</div>
+                </div>
+
+                <!-- Filas del libro contable -->
+                <div id="ledgerRowsContainer" class="divide-y divide-slate-100">
+                    <!-- Se llena dinámicamente -->
+                </div>
+
+                <!-- Totales del libro contable -->
+                <div id="ledgerTotalsBar" class="grid grid-cols-12 gap-1.5 px-3.5 py-3 bg-slate-50 border-t border-slate-200 text-xs font-extrabold">
+                    <div class="col-span-6 text-slate-700">Totales mostrados</div>
+                    <div id="ledgerTotalIn" class="col-span-3 text-right text-emerald-600 truncate">$0,00</div>
+                    <div id="ledgerTotalOut" class="col-span-3 text-right text-rose-600 truncate">$0,00</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VISTA 6: SUBCUENTAS BANCARIAS EN BS.       -->
+        <!-- ========================================== -->
+        <section id="view-bancos-ves" class="tab-view hidden space-y-4">
+            <div class="flex items-center justify-between gap-2">
+                <button type="button" onclick="switchTab('saldos')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold shadow-sm btn-press">
+                    <span>← Volver a Saldos</span>
+                </button>
+                <button type="button" onclick="openAddBankModal('banks_view')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold shadow-sm btn-press">
+                    <span>+ Agregar banco</span>
+                </button>
+            </div>
+
+            <!-- Resumen consolidado en Bolívares -->
+            <div class="bg-gradient-to-br from-blue-900 to-navy-900 text-white p-5 rounded-3xl shadow-md space-y-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-blue-200">Cuentas en Bolívares</p>
+                        <h2 class="text-xl font-extrabold">Bancos en Bs.</h2>
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-white/15 text-white">VES</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <div class="bg-white/10 rounded-2xl p-3">
+                        <p class="text-[11px] text-blue-200 font-medium">Total Disponible Bs.</p>
+                        <p id="vesTotalConsolidatedAvailable" class="text-lg font-extrabold mt-0.5 truncate">Bs. 0,00</p>
+                    </div>
+                    <div class="bg-emerald-500/15 border border-emerald-400/20 rounded-2xl p-3">
+                        <p class="text-[11px] text-emerald-200 font-medium">Total Ahorro Bs.</p>
+                        <p id="vesTotalConsolidatedSavings" class="text-lg font-extrabold text-emerald-300 mt-0.5 truncate">Bs. 0,00</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between px-1">
+                <h3 class="text-sm font-bold text-slate-700 uppercase tracking-wide">Selecciona un banco</h3>
+                <span class="text-xs text-slate-400">Toca para ver su libro contable</span>
+            </div>
+
+            <div id="vesBanksListContainer" class="space-y-3">
+                <!-- Tarjetas dinámicas de Banco de Venezuela, Bancamiga y bancos nuevos -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- BARRA DE NAVEGACIÓN INFERIOR TIPO iOS (TAB BAR) -->
+    <nav class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200/80 safe-bottom z-40">
+        <div class="max-w-lg mx-auto grid grid-cols-4 h-16 items-center px-2">
+            <!-- Tab 1: Saldos -->
+            <button type="button" onclick="switchTab('saldos')" id="nav-saldos" class="nav-btn flex flex-col items-center justify-center gap-1 text-navy-900 font-bold">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+                </svg>
+                <span class="text-[11px]">Saldos</span>
+            </button>
+
+            <!-- Tab 2: Registrar (+) -->
+            <button type="button" onclick="switchTab('registrar')" id="nav-registrar" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-medium">
+                <div class="w-9 h-9 -mt-3 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md shadow-emerald-500/30">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
+                    </svg>
+                </div>
+                <span class="text-[11px]">Registrar</span>
+            </button>
+
+            <!-- Tab 3: Ahorros -->
+            <button type="button" onclick="switchTab('ahorros')" id="nav-ahorros" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-medium">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                </svg>
+                <span class="text-[11px]">Ahorros</span>
+            </button>
+
+            <!-- Tab 4: Historial -->
+            <button type="button" onclick="switchTab('historial')" id="nav-historial" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-medium">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                </svg>
+                <span class="text-[11px]">Historial</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ========================================== -->
+    <!-- MODAL 1: AGREGAR A INICIO EN IPHONE        -->
+    <!-- ========================================== -->
+    <div id="installModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-slate-900">Agregar a inicio en iPhone</h3>
+                <button type="button" onclick="closeModal('installModal')" class="p-2 rounded-full bg-slate-100 text-slate-500">✕</button>
+            </div>
+            <p class="text-sm text-slate-600 leading-relaxed">
+                Ten tu aplicación lista en la pantalla principal de tu iPhone para abrirla a pantalla completa:
+            </p>
+            <ol class="space-y-3 text-sm text-slate-700 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                <li class="flex items-start gap-2.5">
+                    <span class="w-6 h-6 rounded-full bg-navy-900 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+                    <span>Abre tu enlace en <strong>Safari</strong>.</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                    <span class="w-6 h-6 rounded-full bg-navy-900 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+                    <span>Toca el botón <strong>Compartir</strong> (cuadro con flecha hacia arriba).</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                    <span class="w-6 h-6 rounded-full bg-navy-900 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+                    <span>Selecciona <strong>"Agregar a inicio"</strong> y toca <strong>Agregar</strong>.</span>
+                </li>
+            </ol>
+            <button type="button" onclick="closeModal('installModal')" class="w-full py-3.5 bg-navy-900 text-white font-bold rounded-2xl btn-press">
+                ¡Entendido!
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL 2: RESPALDO Y CONFIGURACIÓN          -->
+    <!-- ========================================== -->
+    <div id="settingsModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-6 space-y-4 shadow-2xl max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-slate-900">Respaldo y Ajustes</h3>
+                <button type="button" onclick="closeModal('settingsModal')" class="p-2 rounded-full bg-slate-100 text-slate-500">✕</button>
+            </div>
+
+            <p class="text-xs text-slate-500 leading-relaxed">
+                Tus datos se guardan automáticamente en la memoria local de Safari en este iPhone. Guarda copias de respaldo de vez en cuando por seguridad.
+            </p>
+
+            <div class="space-y-2.5">
+                <button type="button" onclick="exportBackup()" class="w-full py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm rounded-2xl flex items-center justify-between btn-press">
+                    <span>📤 Descargar copia de seguridad (JSON)</span>
+                    <span>→</span>
+                </button>
+
+                <label class="w-full py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm rounded-2xl flex items-center justify-between cursor-pointer btn-press">
+                    <span>📥 Restaurar desde copia de seguridad</span>
+                    <input type="file" accept=".json" onchange="importBackup(event)" class="hidden">
+                    <span>→</span>
+                </label>
+            </div>
+
+            <!-- Gestionar descripciones personalizadas -->
+            <div class="pt-2 border-t border-slate-100">
+                <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Tus descripciones guardadas</h4>
+                <div id="categoriesManagerList" class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
+                    <!-- Dinámico -->
+                </div>
+            </div>
+
+            <!-- Zona de reinicio con doble confirmación -->
+            <div class="pt-3 border-t border-slate-100">
+                <div id="resetStep1">
+                    <button type="button" onclick="showResetConfirm()" class="w-full py-2.5 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-xl transition">
+                        Borrar todos los datos y empezar de cero
+                    </button>
+                </div>
+                <div id="resetStep2" class="hidden bg-rose-50 p-3 rounded-2xl border border-rose-200 space-y-2">
+                    <p class="text-xs font-bold text-rose-800 text-center">¿Estás segura? Se borrarán todos tus registros.</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="hideResetConfirm()" class="py-2 bg-white text-slate-700 text-xs font-bold rounded-xl">Cancelar</button>
+                        <button type="button" onclick="resetAllData()" class="py-2 bg-rose-600 text-white text-xs font-bold rounded-xl">Sí, borrar todo</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CONFIRMACIÓN ELIMINAR MOVIMIENTO -->
+    <div id="deleteTxModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
+            <h3 class="text-base font-extrabold text-slate-900">¿Eliminar este registro?</h3>
+            <p class="text-xs text-slate-500">El saldo disponible, los ahorros y el saldo contable se actualizarán automáticamente.</p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="closeModal('deleteTxModal')" class="py-3 bg-slate-100 text-slate-700 font-bold text-sm rounded-2xl">Cancelar</button>
+                <button type="button" onclick="confirmDeleteTransaction()" class="py-3 bg-rose-600 text-white font-bold text-sm rounded-2xl">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL AGREGAR BANCO EN BOLÍVARES -->
+    <div id="addBankModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-slate-900">Agregar banco en Bs.</h3>
+                <button type="button" onclick="closeModal('addBankModal')" class="p-2 rounded-full bg-slate-100 text-slate-500">✕</button>
+            </div>
+            <p class="text-xs text-slate-500">
+                Crea una cuenta separada para llevar el saldo y los movimientos de otro banco o efectivo en Bolívares.
+            </p>
+            <div>
+                <label for="newBankNameInput" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Nombre del banco o cuenta</label>
+                <input type="text" id="newBankNameInput" placeholder="Ej: Banesco, Mercantil, Efectivo Bs..."
+                    onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveNewVesBank(); }"
+                    class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button type="button" onclick="closeModal('addBankModal')" class="py-3 bg-slate-100 text-slate-700 font-bold text-sm rounded-2xl">Cancelar</button>
+                <button type="button" onclick="saveNewVesBank()" class="py-3 bg-blue-600 text-white font-bold text-sm rounded-2xl btn-press">Guardar banco</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL VER Y EDITAR DESCRIPCIÓN COMPLETA -->
+    <div id="descriptionDetailModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-lg font-extrabold text-slate-900">Detalle de descripción</h3>
+                    <p id="descModalMeta" class="text-xs text-slate-400 mt-0.5">Lee o edita la descripción completa</p>
+                </div>
+                <button type="button" onclick="closeModal('descriptionDetailModal')" class="p-2 rounded-full bg-slate-100 text-slate-500">✕</button>
+            </div>
+
+            <div>
+                <label for="descModalTextarea" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Descripción principal</label>
+                <textarea id="descModalTextarea" rows="3" placeholder="Escribe la descripción..."
+                    class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-navy-900 focus:bg-white resize-y"></textarea>
+            </div>
+
+            <div>
+                <label for="descModalNoteTextarea" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Detalle adicional / Nota</label>
+                <textarea id="descModalNoteTextarea" rows="2" placeholder="Sin detalle adicional..."
+                    class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-navy-900 focus:bg-white resize-y"></textarea>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button type="button" onclick="closeModal('descriptionDetailModal')" class="py-3 bg-slate-100 text-slate-700 font-bold text-sm rounded-2xl">Cancelar</button>
+                <button type="button" onclick="saveDescriptionModal()" class="py-3 bg-navy-900 text-white font-bold text-sm rounded-2xl btn-press">Guardar descripción</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFICACIÓN FLOTANTE (TOAST) -->
+    <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 bg-navy-900 text-white px-4 py-2.5 rounded-full text-xs font-bold shadow-xl z-50 pointer-events-none opacity-0 transition-opacity duration-200 flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="toastMsg">Listo</span>
+    </div>
+
+    <!-- LÓGICA DE LA APLICACIÓN -->
+    <script>
+        // ============================================================
+        // 1. FRASES FINANCIERAS DEL DÍA
+        // ============================================================
+        const FINANCIAL_QUOTES = [
+            { text: "No ahorres lo que queda después de gastar, gasta lo que queda después de ahorrar.", author: "Warren Buffett" },
+            { text: "Cuida los pequeños gastos; un pequeño agujero hunde un barco.", author: "Benjamin Franklin" },
+            { text: "Un presupuesto es decirle a tu dinero a dónde ir, en lugar de preguntarte a dónde se fue.", author: "John C. Maxwell" },
+            { text: "La riqueza no consiste en tener grandes posesiones, sino en tener pocas necesidades.", author: "Epicteto" },
+            { text: "El hábito de ahorrar es en sí mismo una educación; fomenta cada virtud y enseña abnegación.", author: "T.T. Munger" },
+            { text: "Nunca gastes tu dinero antes de haberlo ganado.", author: "Thomas Jefferson" },
+            { text: "El dinero es un excelente esclavo, pero un pésimo amo.", author: "P.T. Barnum" },
+            { text: "La libertad financiera está disponible para quienes aprenden sobre ella y trabajan por ella.", author: "Robert Kiyosaki" },
+            { text: "El ahorro es la brecha entre tu ego y tus ingresos.", author: "Morgan Housel (La Psicología del Dinero)" },
+            { text: "Quien compra lo que no necesita, pronto venderá lo que necesita.", author: "Proverbio popular" },
+            { text: "La paz financiera no se trata de cuánto ganas, sino de cuánto conservas y controlas.", author: "Dave Ramsey" },
+            { text: "Registrar cada movimiento te da claridad; la claridad te da el control de tus metas.", author: "Finanzas Personales" }
+        ];
+
+        // ============================================================
+        // 2. ESTADO LOCAL Y ALMACENAMIENTO PERSISTENTE EN EL IPHONE
+        // ============================================================
+        const STORAGE_KEY = 'mi_billetera_3m_v2';
+
+        const DEFAULT_CATEGORIES = [
+            "Ingreso / Cobro",
+            "Cambio de moneda (Entrada)",
+            "Cambio de moneda (Salida)",
+            "Mercado / Comida",
+            "Transporte / Gasolina",
+            "Servicios / Internet / Teléfono",
+            "Salud / Farmacia",
+            "Gastos personales",
+            "Transferencia / Pago",
+            "Envío a ahorro",
+            "Retiro de ahorro"
+        ];
+
+        const DEFAULT_VES_BANKS = [
+            "Banco de Venezuela",
+            "Bancamiga"
+        ];
+
+        let appState = {
+            transactions: [],
+            categories: [...DEFAULT_CATEGORIES],
+            vesBanks: [...DEFAULT_VES_BANKS]
+        };
+
+        let quoteOffset = 0;
+        let txToDeleteId = null;
+        let activeLedgerCurrency = 'USD';
+        let activeLedgerBank = null;
+        let editingLedgerCell = null;
+        let editingDescriptionTxId = null;
+        let addBankSource = 'banks_view';
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appState.transactions = Array.isArray(parsed.transactions) ? parsed.transactions : [];
+                    appState.categories = Array.isArray(parsed.categories) && parsed.categories.length > 0
+                        ? parsed.categories
+                        : [...DEFAULT_CATEGORIES];
+                    appState.vesBanks = Array.isArray(parsed.vesBanks) && parsed.vesBanks.length > 0
+                        ? parsed.vesBanks
+                        : [...DEFAULT_VES_BANKS];
+
+                    DEFAULT_VES_BANKS.forEach(bank => {
+                        if (!appState.vesBanks.includes(bank)) {
+                            appState.vesBanks.unshift(bank);
+                        }
+                    });
+
+                    let migrated = false;
+                    appState.transactions.forEach(tx => {
+                        if (tx.currency === 'VES' && !tx.bank) {
+                            tx.bank = appState.vesBanks[0] || "Banco de Venezuela";
+                            migrated = true;
+                        }
+                    });
+                    if (migrated) saveState();
+                }
+            } catch (e) {
+                console.error("Error leyendo datos locales:", e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                showToast("No se pudo guardar en el dispositivo");
+            }
+        }
+
+        // ============================================================
+        // 3. PARSEO Y FORMATEO DE MONEDAS (SOPORTE COMA Y PUNTO) Y FECHAS
+        // ============================================================
+        function sanitizeDecimalInput(inputEl) {
+            if (!inputEl) return;
+            let raw = inputEl.value.replace(/[^0-9.,]/g, '');
+            const firstSepIndex = raw.search(/[.,]/);
+            if (firstSepIndex !== -1) {
+                const intPart = raw.slice(0, firstSepIndex);
+                const sepChar = raw[firstSepIndex];
+                const decPart = raw.slice(firstSepIndex + 1).replace(/[.,]/g, '');
+                raw = intPart + sepChar + decPart;
+            }
+            if (inputEl.value !== raw) {
+                inputEl.value = raw;
+            }
+        }
+
+        function parseDecimalAmount(rawValue) {
+            if (typeof rawValue === 'number') return rawValue;
+            if (!rawValue) return NaN;
+            const normalized = String(rawValue).trim().replace(/\s+/g, '').replace(',', '.');
+            const parsed = parseFloat(normalized);
+            return isFinite(parsed) ? parsed : NaN;
+        }
+
+        function formatMoney(amount, currency) {
+            const val = Number(amount) || 0;
+            if (currency === 'USD') {
+                return '$' + val.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            } else if (currency === 'VES') {
+                return 'Bs. ' + val.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            } else if (currency === 'COP') {
+                const hasDecimals = Math.abs(val % 1) > 0.0001;
+                return '$' + val.toLocaleString('es-CO', {
+                    minimumFractionDigits: hasDecimals ? 2 : 0,
+                    maximumFractionDigits: 2
+                });
+            }
+            return val.toString();
+        }
+
+        function formatCompactAmount(amount, currency) {
+            const val = Number(amount) || 0;
+            if (currency === 'USD') {
+                return '$' + val.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            } else if (currency === 'VES') {
+                return val.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            } else if (currency === 'COP') {
+                const hasDecimals = Math.abs(val % 1) > 0.0001;
+                return '$' + val.toLocaleString('es-CO', {
+                    minimumFractionDigits: hasDecimals ? 2 : 0,
+                    maximumFractionDigits: 2
+                });
+            }
+            return val.toString();
+        }
+
+        function getTodayISO() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset();
+            const local = new Date(now.getTime() - (offset * 60 * 1000));
+            return local.toISOString().split('T')[0];
+        }
+
+        function formatFriendlyDate(isoDate) {
+            if (!isoDate) return '';
+            if (isoDate === getTodayISO()) return 'Hoy';
+            const [y, m, d] = isoDate.split('-');
+            const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+            return `${parseInt(d, 10)} ${months[parseInt(m, 10) - 1]} ${y}`;
+        }
+
+        function formatShortLedgerDate(isoDate) {
+            if (!isoDate) return '';
+            const parts = isoDate.split('-');
+            if (parts.length !== 3) return isoDate;
+            return `${parts[2]}/${parts[1]}`;
+        }
+
+        // ============================================================
+        // 4. CÁLCULO DE SALDOS DISPONIBLES Y AHORROS
+        // ============================================================
+        function calculateBalances() {
+            const main = { USD: 0, VES: 0, COP: 0 };
+            const savings = { USD: 0, VES: 0, COP: 0 };
+            const vesByBank = {};
+
+            appState.vesBanks.forEach(bank => {
+                vesByBank[bank] = { main: 0, savings: 0 };
+            });
+
+            appState.transactions.forEach(tx => {
+                const amt = parseDecimalAmount(tx.amount) || 0;
+                const curr = tx.currency;
+                if (!Object.prototype.hasOwnProperty.call(main, curr)) return;
+
+                const bankName = curr === 'VES'
+                    ? (tx.bank || appState.vesBanks[0] || "Banco de Venezuela")
+                    : null;
+
+                if (bankName && !vesByBank[bankName]) {
+                    vesByBank[bankName] = { main: 0, savings: 0 };
+                }
+
+                if (tx.type === 'entrada') {
+                    main[curr] += amt;
+                    if (bankName) vesByBank[bankName].main += amt;
+                } else if (tx.type === 'salida') {
+                    main[curr] -= amt;
+                    if (bankName) vesByBank[bankName].main -= amt;
+                } else if (tx.type === 'ahorro_in') {
+                    main[curr] -= amt;
+                    savings[curr] += amt;
+                    if (bankName) {
+                        vesByBank[bankName].main -= amt;
+                        vesByBank[bankName].savings += amt;
+                    }
+                } else if (tx.type === 'ahorro_out') {
+                    savings[curr] -= amt;
+                    main[curr] += amt;
+                    if (bankName) {
+                        vesByBank[bankName].savings -= amt;
+                        vesByBank[bankName].main += amt;
+                    }
+                }
+            });
+
+            return { main, savings, vesByBank };
+        }
+
+        function getLedgerEffect(tx) {
+            if (tx.type === 'entrada' || tx.type === 'ahorro_out') {
+                return 'entrada';
+            }
+            return 'salida';
+        }
+
+        // ============================================================
+        // 5. RENDERIZADO DE PANTALLAS Y SALDO CONTABLE POR MONEDA
+        // ============================================================
+        function updateAllUI() {
+            const { main, savings } = calculateBalances();
+
+            document.getElementById('mainBalanceUSD').textContent = formatMoney(main.USD, 'USD');
+            document.getElementById('mainBalanceVES').textContent = formatMoney(main.VES, 'VES');
+            document.getElementById('mainBalanceCOP').textContent = formatMoney(main.COP, 'COP');
+
+            document.getElementById('miniSavingsUSD').textContent = formatMoney(savings.USD, 'USD');
+            document.getElementById('miniSavingsVES').textContent = formatMoney(savings.VES, 'VES');
+            document.getElementById('miniSavingsCOP').textContent = formatMoney(savings.COP, 'COP');
+
+            document.getElementById('savingsBalanceUSD').textContent = formatMoney(savings.USD, 'USD');
+            document.getElementById('savingsBalanceVES').textContent = formatMoney(savings.VES, 'VES');
+            document.getElementById('savingsBalanceCOP').textContent = formatMoney(savings.COP, 'COP');
+
+            renderVesBanksDropdown();
+            renderVesBanksView();
+            renderRecentTransactions();
+            renderSavingsHistory();
+            renderHistory();
+            renderCurrencyLedger(activeLedgerCurrency, activeLedgerBank);
+            renderCategoriesDropdown();
+            renderCategoriesManager();
+        }
+
+        function openCurrencyLedger(currency, bankName = null) {
+            if (currency === 'VES' && !bankName) {
+                switchTab('bancos-ves');
+                return;
+            }
+            activeLedgerCurrency = currency;
+            activeLedgerBank = currency === 'VES' ? bankName : null;
+            editingLedgerCell = null;
+            toggleLedgerFilterPanel(false);
+            renderCurrencyLedger(activeLedgerCurrency, activeLedgerBank);
+            switchTab('contable');
+        }
+
+        function handleLedgerBack() {
+            if (activeLedgerCurrency === 'VES') {
+                switchTab('bancos-ves');
+            } else {
+                switchTab('saldos');
+            }
+        }
+
+        function toggleLedgerFilterPanel(forceState) {
+            const panel = document.getElementById('ledgerFilterPanel');
+            if (!panel) return;
+            const shouldShow = typeof forceState === 'boolean'
+                ? forceState
+                : panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !shouldShow);
+        }
+
+        function renderVesBanksDropdown() {
+            const select = document.getElementById('txBank');
+            if (!select) return;
+            const currentVal = select.value;
+            select.innerHTML = appState.vesBanks.map(bank =>
+                `<option value="${escapeHTML(bank)}">${escapeHTML(bank)}</option>`
+            ).join('');
+            if (currentVal && appState.vesBanks.includes(currentVal)) {
+                select.value = currentVal;
+            }
+        }
+
+        function renderVesBanksView() {
+            const container = document.getElementById('vesBanksListContainer');
+            if (!container) return;
+
+            const { main, savings, vesByBank } = calculateBalances();
+            document.getElementById('vesTotalConsolidatedAvailable').textContent = formatMoney(main.VES, 'VES');
+            document.getElementById('vesTotalConsolidatedSavings').textContent = formatMoney(savings.VES, 'VES');
+
+            container.innerHTML = appState.vesBanks.map(bank => {
+                const stats = vesByBank[bank] || { main: 0, savings: 0 };
+                const txCount = appState.transactions.filter(
+                    tx => tx.currency === 'VES' && (tx.bank || appState.vesBanks[0]) === bank
+                ).length;
+
+                return `
+                    <div onclick="openCurrencyLedger('VES', '${escapeJSString(bank)}')" role="button" tabindex="0"
+                        class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 hover:border-blue-200 flex items-center justify-between gap-3 cursor-pointer btn-press transition">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            <div class="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-700 font-extrabold text-sm shrink-0">
+                                Bs.
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-sm font-extrabold text-slate-900 truncate">${escapeHTML(bank)}</p>
+                                <p class="text-xl font-extrabold text-blue-700 tracking-tight truncate mt-0.5">${formatMoney(stats.main, 'VES')}</p>
+                                <div class="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
+                                    <span>Ahorro: <strong class="text-emerald-700">${formatMoney(stats.savings, 'VES')}</strong></span>
+                                    <span>•</span>
+                                    <span>${txCount} ${txCount === 1 ? 'mov.' : 'movs.'}</span>
+                                </div>
+                                <p class="text-[11px] font-semibold text-blue-600 mt-0.5">Ver libro contable →</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="event.stopPropagation(); quickAction('VES', '${escapeJSString(bank)}')"
+                            class="px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold btn-press border border-slate-200/70 shrink-0">
+                            + Mover
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openAddBankModal(source = 'banks_view') {
+            addBankSource = source;
+            const input = document.getElementById('newBankNameInput');
+            if (input) input.value = '';
+            openModal('addBankModal');
+            setTimeout(() => {
+                if (input) input.focus();
+            }, 80);
+        }
+
+        function saveNewVesBank() {
+            const input = document.getElementById('newBankNameInput');
+            const name = (input ? input.value : '').trim();
+            if (!name) {
+                showToast("Escribe el nombre del banco");
+                return;
+            }
+
+            const existing = appState.vesBanks.find(b => b.toLowerCase() === name.toLowerCase());
+            const finalName = existing || name;
+
+            if (!existing) {
+                appState.vesBanks.push(finalName);
+                saveState();
+            }
+
+            updateAllUI();
+            if (addBankSource === 'form') {
+                const txBank = document.getElementById('txBank');
+                if (txBank) txBank.value = finalName;
+            }
+            closeModal('addBankModal');
+            showToast(existing ? `Seleccionado ${finalName}` : `Banco "${finalName}" agregado`);
+        }
+
+        function openDescriptionModal(txId, event) {
+            if (event) event.stopPropagation();
+            const tx = appState.transactions.find(item => item.id === txId);
+            if (!tx) return;
+
+            editingDescriptionTxId = txId;
+            document.getElementById('descModalMeta').textContent = `${formatFriendlyDate(tx.date)} • ${formatMoney(tx.amount, tx.currency)}${tx.bank ? ' • ' + tx.bank : ''}`;
+            document.getElementById('descModalTextarea').value = tx.description || '';
+            document.getElementById('descModalNoteTextarea').value = tx.note || '';
+            openModal('descriptionDetailModal');
+        }
+
+        function saveDescriptionModal() {
+            if (!editingDescriptionTxId) return;
+            const tx = appState.transactions.find(item => item.id === editingDescriptionTxId);
+            if (!tx) return;
+
+            const newDesc = (document.getElementById('descModalTextarea').value || '').trim();
+            const newNote = (document.getElementById('descModalNoteTextarea').value || '').trim();
+
+            if (!newDesc) {
+                showToast("La descripción no puede quedar vacía");
+                return;
+            }
+
+            tx.description = newDesc;
+            tx.note = newNote;
+            editingDescriptionTxId = null;
+            saveState();
+            updateAllUI();
+            closeModal('descriptionDetailModal');
+            showToast("Descripción actualizada");
+        }
+
+        function sortNewestFirst(a, b) {
+            if (a.date !== b.date) return b.date.localeCompare(a.date);
+            return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+        }
+
+        function handleLedgerFromDateChange() {
+            const fromInput = document.getElementById('ledgerFilterFrom');
+            const toInput = document.getElementById('ledgerFilterTo');
+            if (fromInput.value && !toInput.value) {
+                toInput.value = fromInput.value;
+            }
+            renderCurrencyLedger(activeLedgerCurrency, activeLedgerBank);
+        }
+
+        function setLedgerTodayFilter() {
+            const today = getTodayISO();
+            document.getElementById('ledgerFilterFrom').value = today;
+            document.getElementById('ledgerFilterTo').value = today;
+            renderCurrencyLedger(activeLedgerCurrency, activeLedgerBank);
+        }
+
+        function clearLedgerDateFilter() {
+            document.getElementById('ledgerFilterFrom').value = '';
+            document.getElementById('ledgerFilterTo').value = '';
+            renderCurrencyLedger(activeLedgerCurrency, activeLedgerBank);
+        }
+
+        function startInlineLedgerEdit(txId, field, event) {
+            if (event) event.stopPropagation();
+            editingLedgerCell = { id: txId, field: field };
+            renderCurrencyLedger(activeLedgerCurrency, activeLedgerBank);
+
+            setTimeout(() => {
+                const inputEl = document.getElementById(`inline-edit-${field}-${txId}`);
+                if (inputEl) {
+                    inputEl.focus();
+                    if (field === 'amount' && typeof inputEl.select === 'function') {
+                        inputEl.select();
+                    }
+                }
+            }, 30);
+        }
+
+        function cancelInlineLedgerEdit(event) {
+            if (event) event.stopPropagation();
+            editingLedgerCell = null;
+            renderCurrencyLedger(activeLedgerCurrency, activeLedgerBank);
+        }
+
+        function saveInlineLedgerDate(txId, event) {
+            if (event) event.stopPropagation();
+            const inputEl = document.getElementById(`inline-edit-date-${txId}`);
+            if (!inputEl) return;
+
+            const newDate = inputEl.value;
+            if (!newDate) {
+                showToast("Selecciona una fecha válida");
+                return;
+            }
+
+            const tx = appState.transactions.find(item => item.id === txId);
+            if (tx) {
+                tx.date = newDate;
+                editingLedgerCell = null;
+                saveState();
+                updateAllUI();
+                showToast("Fecha actualizada");
+            }
+        }
+
+        function saveInlineLedgerAmount(txId, event) {
+            if (event) event.stopPropagation();
+            const inputEl = document.getElementById(`inline-edit-amount-${txId}`);
+            if (!inputEl) return;
+
+            const parsedAmount = parseDecimalAmount(inputEl.value);
+            if (isNaN(parsedAmount) || parsedAmount <= 0) {
+                showToast("Ingresa un monto mayor a cero");
+                return;
+            }
+
+            const tx = appState.transactions.find(item => item.id === txId);
+            if (tx) {
+                tx.amount = parsedAmount;
+                editingLedgerCell = null;
+                saveState();
+                updateAllUI();
+                showToast("Monto actualizado y saldos recalculados");
+            }
+        }
+
+        function renderCurrencyLedger(currency, bankName = null) {
+            const isVesBank = currency === 'VES';
+            const selectedBank = isVesBank
+                ? (bankName || activeLedgerBank || appState.vesBanks[0] || "Banco de Venezuela")
+                : null;
+
+            const meta = {
+                USD: {
+                    subtitle: 'Saldo Contable',
+                    name: 'Dólares (USD)',
+                    badge: 'USD',
+                    headerClass: 'bg-gradient-to-br from-emerald-900 to-navy-900 text-white p-5 rounded-3xl shadow-md space-y-3'
+                },
+                VES: {
+                    subtitle: 'Libro Contable • Bolívares (VES)',
+                    name: selectedBank,
+                    badge: 'Bs.',
+                    headerClass: 'bg-gradient-to-br from-blue-900 to-navy-900 text-white p-5 rounded-3xl shadow-md space-y-3'
+                },
+                COP: {
+                    subtitle: 'Saldo Contable',
+                    name: 'Pesos (COP)',
+                    badge: 'COP',
+                    headerClass: 'bg-gradient-to-br from-amber-900 to-navy-900 text-white p-5 rounded-3xl shadow-md space-y-3'
+                }
+            };
+
+            const info = meta[currency] || meta.USD;
+            const { main, savings, vesByBank } = calculateBalances();
+
+            document.getElementById('ledgerBackLabel').textContent = isVesBank
+                ? '← Volver a Bancos Bs.'
+                : '← Volver a Saldos';
+
+            document.getElementById('ledgerHeaderCard').className = info.headerClass;
+            document.getElementById('ledgerCurrencySubtitle').textContent = info.subtitle;
+            document.getElementById('ledgerCurrencyTitle').textContent = info.name;
+            document.getElementById('ledgerCurrencyBadge').textContent = info.badge;
+
+            if (isVesBank) {
+                const bankStats = vesByBank[selectedBank] || { main: 0, savings: 0 };
+                document.getElementById('ledgerAvailableBalance').textContent = formatMoney(bankStats.main, 'VES');
+                document.getElementById('ledgerSavingsBalance').textContent = formatMoney(bankStats.savings, 'VES');
+            } else {
+                document.getElementById('ledgerAvailableBalance').textContent = formatMoney(main[currency], currency);
+                document.getElementById('ledgerSavingsBalance').textContent = formatMoney(savings[currency], currency);
+            }
+
+            document.getElementById('ledgerAddBtn').onclick = () => {
+                quickAction(currency, selectedBank);
+            };
+
+            const fromEl = document.getElementById('ledgerFilterFrom');
+            const toEl = document.getElementById('ledgerFilterTo');
+            const fromVal = (fromEl ? fromEl.value : '').trim();
+            const toVal = (toEl ? toEl.value : '').trim();
+            const hasDateFilter = Boolean(fromVal || toVal);
+
+            const clearBtn = document.getElementById('ledgerClearDateFilterBtn');
+            if (clearBtn) {
+                clearBtn.classList.toggle('hidden', !hasDateFilter);
+            }
+
+            const filterBtn = document.getElementById('toggleLedgerFilterBtn');
+            const filterText = document.getElementById('toggleLedgerFilterText');
+            if (filterBtn && filterText) {
+                filterText.textContent = hasDateFilter ? 'Filtrado' : 'Filtrar';
+                filterBtn.className = hasDateFilter
+                    ? 'inline-flex items-center gap-1 text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-1.5 rounded-xl btn-press transition'
+                    : 'inline-flex items-center gap-1 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-xl btn-press transition';
+            }
+
+            const currencyTxs = appState.transactions
+                .filter(tx => {
+                    if (tx.currency !== currency) return false;
+                    if (isVesBank && (tx.bank || appState.vesBanks[0]) !== selectedBank) return false;
+                    if (fromVal && tx.date < fromVal) return false;
+                    if (toVal && tx.date > toVal) return false;
+                    return true;
+                })
+                .sort(sortNewestFirst);
+
+            const totalInScope = appState.transactions.filter(tx => {
+                if (tx.currency !== currency) return false;
+                if (isVesBank && (tx.bank || appState.vesBanks[0]) !== selectedBank) return false;
+                return true;
+            }).length;
+
+            document.getElementById('ledgerCountBadge').textContent = hasDateFilter
+                ? `${currencyTxs.length}/${totalInScope}`
+                : `${currencyTxs.length}`;
+
+            const rowsContainer = document.getElementById('ledgerRowsContainer');
+
+            let totalIn = 0;
+            let totalOut = 0;
+
+            if (currencyTxs.length === 0) {
+                rowsContainer.innerHTML = `
+                    <div class="p-6 text-center space-y-1">
+                        <p class="text-sm font-bold text-slate-700">${hasDateFilter ? 'No hay movimientos en esa fecha o rango' : `Sin movimientos en ${escapeHTML(info.name)}`}</p>
+                        <p class="text-xs text-slate-400">${hasDateFilter ? 'Prueba cambiando o limpiando el filtro de fechas.' : 'Cuando registres entradas, salidas o envíos a ahorro aquí aparecerán en orden.'}</p>
+                    </div>
+                `;
+            } else {
+                rowsContainer.innerHTML = currencyTxs.map(tx => {
+                    const amt = parseDecimalAmount(tx.amount) || 0;
+                    const effect = getLedgerEffect(tx);
+                    if (effect === 'entrada') {
+                        totalIn += amt;
+                    } else {
+                        totalOut += amt;
+                    }
+
+                    const isEditingDate = editingLedgerCell && editingLedgerCell.id === tx.id && editingLedgerCell.field === 'date';
+                    const isEditingAmount = editingLedgerCell && editingLedgerCell.id === tx.id && editingLedgerCell.field === 'amount';
+
+                    const dateCellHTML = isEditingDate
+                        ? `
+                            <div class="col-span-12 pb-2 mb-1.5 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50 p-2 rounded-xl" onclick="event.stopPropagation()">
+                                <label class="text-[11px] font-bold text-slate-600 shrink-0">Nueva fecha:</label>
+                                <input type="date" id="inline-edit-date-${tx.id}" value="${tx.date}"
+                                    onkeydown="if(event.key==='Enter') saveInlineLedgerDate('${tx.id}', event); if(event.key==='Escape') cancelInlineLedgerEdit(event);"
+                                    class="flex-1 bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-900">
+                                <button type="button" onclick="saveInlineLedgerDate('${tx.id}', event)" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold btn-press">Guardar</button>
+                                <button type="button" onclick="cancelInlineLedgerEdit(event)" class="px-2 py-1 rounded-lg bg-slate-200 text-slate-700 text-[11px] font-bold btn-press">✕</button>
+                            </div>
+                        `
+                        : `
+                            <div class="col-span-2">
+                                <button type="button" onclick="startInlineLedgerEdit('${tx.id}', 'date', event)"
+                                    class="text-left font-semibold text-slate-700 hover:text-blue-600 underline decoration-dotted underline-offset-2 py-0.5"
+                                    title="Toca para editar la fecha">
+                                    ${formatShortLedgerDate(tx.date)}
+                                </button>
+                            </div>
+                        `;
+
+                    const formattedEditableAmt = String(amt).replace('.', ',');
+                    const amountEditorHTML = isEditingAmount
+                        ? `
+                            <div class="col-span-12 pt-2 mt-1.5 border-t border-slate-100 flex items-center justify-between gap-2 bg-slate-50 p-2 rounded-xl" onclick="event.stopPropagation()">
+                                <label class="text-[11px] font-bold text-slate-600 shrink-0">Nuevo monto:</label>
+                                <input type="text" id="inline-edit-amount-${tx.id}" inputmode="decimal" autocomplete="off" value="${formattedEditableAmt}"
+                                    oninput="sanitizeDecimalInput(this)"
+                                    onkeydown="if(event.key==='Enter') saveInlineLedgerAmount('${tx.id}', event); if(event.key==='Escape') cancelInlineLedgerEdit(event);"
+                                    class="w-28 bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-extrabold text-slate-900 text-right">
+                                <button type="button" onclick="saveInlineLedgerAmount('${tx.id}', event)" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold btn-press">Guardar</button>
+                                <button type="button" onclick="cancelInlineLedgerEdit(event)" class="px-2 py-1 rounded-lg bg-slate-200 text-slate-700 text-[11px] font-bold btn-press">✕</button>
+                            </div>
+                        `
+                        : '';
+
+                    const entryCell = effect === 'entrada'
+                        ? `<button type="button" onclick="startInlineLedgerEdit('${tx.id}', 'amount', event)" class="font-extrabold text-emerald-600 hover:underline decoration-dotted underline-offset-2 truncate" title="Toca para editar el monto">${formatCompactAmount(amt, currency)}</button>`
+                        : `<span class="text-slate-300">—</span>`;
+
+                    const exitCell = effect === 'salida'
+                        ? `<button type="button" onclick="startInlineLedgerEdit('${tx.id}', 'amount', event)" class="font-extrabold text-rose-600 hover:underline decoration-dotted underline-offset-2 truncate" title="Toca para editar el monto">${formatCompactAmount(amt, currency)}</button>`
+                        : `<span class="text-slate-300">—</span>`;
+
+                    const tagText = tx.type === 'ahorro_in'
+                        ? 'A ahorro'
+                        : tx.type === 'ahorro_out'
+                            ? 'Desde ahorro'
+                            : '';
+
+                    return `
+                        <div class="px-3.5 py-3 text-xs hover:bg-slate-50/80 transition">
+                            <div class="grid grid-cols-12 gap-1.5 items-center">
+                                ${isEditingDate ? '' : dateCellHTML}
+                                <div onclick="openDescriptionModal('${tx.id}', event)" role="button" tabindex="0"
+                                    title="Toca para ver o editar la descripción completa"
+                                    class="${isEditingDate ? 'col-span-6' : 'col-span-4'} min-w-0 pr-1 cursor-pointer group">
+                                    <p class="font-bold text-slate-800 group-hover:text-blue-600 underline decoration-dotted decoration-slate-300 underline-offset-2 truncate">${escapeHTML(tx.description)}</p>
+                                    ${tagText ? `<span class="inline-block text-[10px] font-bold text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded mt-0.5">${tagText}</span>` : ''}
+                                    ${tx.note ? `<p class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHTML(tx.note)}</p>` : ''}
+                                </div>
+                                <div class="col-span-3 text-right truncate">
+                                    ${entryCell}
+                                </div>
+                                <div class="col-span-3 text-right flex items-center justify-end gap-1">
+                                    <span class="truncate">${exitCell}</span>
+                                    <button type="button" onclick="askDeleteTransaction('${tx.id}')" class="text-slate-300 hover:text-rose-500 p-0.5 shrink-0" title="Eliminar">
+                                        ×
+                                    </button>
+                                </div>
+                            </div>
+                            ${isEditingDate ? dateCellHTML : ''}
+                            ${amountEditorHTML}
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            document.getElementById('ledgerTotalIn').textContent = formatCompactAmount(totalIn, currency);
+            document.getElementById('ledgerTotalOut').textContent = formatCompactAmount(totalOut, currency);
+        }
+
+        function renderDailyQuote() {
+            const now = new Date();
+            const dayOfYear = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 1000 / 60 / 60 / 24);
+            const index = (dayOfYear + quoteOffset) % FINANCIAL_QUOTES.length;
+            const quote = FINANCIAL_QUOTES[index];
+
+            document.getElementById('dailyQuoteText').textContent = `"${quote.text}"`;
+            document.getElementById('dailyQuoteAuthor').textContent = `— ${quote.author}`;
+        }
+
+        function nextQuote() {
+            quoteOffset++;
+            renderDailyQuote();
+        }
+
+        function createTransactionCard(tx, showDate = true) {
+            let badgeColor = '';
+            let prefix = '';
+            let typeLabel = '';
+            let icon = '';
+
+            if (tx.type === 'entrada') {
+                badgeColor = 'text-emerald-600 bg-emerald-50';
+                prefix = '+';
+                typeLabel = 'Entrada';
+                icon = '↓';
+            } else if (tx.type === 'salida') {
+                badgeColor = 'text-rose-600 bg-rose-50';
+                prefix = '-';
+                typeLabel = 'Salida';
+                icon = '↑';
+            } else if (tx.type === 'ahorro_in') {
+                badgeColor = 'text-teal-700 bg-teal-50';
+                prefix = '-';
+                typeLabel = 'A ahorro';
+                icon = '🔒';
+            } else if (tx.type === 'ahorro_out') {
+                badgeColor = 'text-blue-700 bg-blue-50';
+                prefix = '+';
+                typeLabel = 'De ahorro';
+                icon = '🔓';
+            }
+
+            const amountColor = getLedgerEffect(tx) === 'entrada' ? 'text-emerald-600' : 'text-rose-600';
+
+            return `
+                <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-xl ${badgeColor} flex items-center justify-center font-bold text-sm shrink-0">
+                            ${icon}
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-slate-800 truncate">${escapeHTML(tx.description)}</p>
+                            <div class="flex items-center gap-1.5 text-xs text-slate-400">
+                                <span>${typeLabel}</span>
+                                ${tx.currency === 'VES' && tx.bank ? `<span>•</span><span class="text-blue-600 font-semibold truncate">${escapeHTML(tx.bank)}</span>` : ''}
+                                ${showDate ? `<span>•</span><span>${formatFriendlyDate(tx.date)}</span>` : ''}
+                                ${tx.note ? `<span>•</span><span class="truncate text-slate-500">${escapeHTML(tx.note)}</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <div class="text-right">
+                            <p class="text-sm font-extrabold ${amountColor}">${prefix}${formatMoney(tx.amount, tx.currency)}</p>
+                            <p class="text-[10px] font-bold text-slate-400">${tx.currency}</p>
+                        </div>
+                        <button type="button" onclick="askDeleteTransaction('${tx.id}')" class="p-1.5 text-slate-300 hover:text-rose-500 transition" title="Eliminar registro">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderRecentTransactions() {
+            const container = document.getElementById('recentTransactionsList');
+            const sorted = [...appState.transactions].sort((a, b) => b.createdAt - a.createdAt);
+            const recent = sorted.slice(0, 5);
+
+            if (recent.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white p-6 rounded-2xl border border-dashed border-slate-200 text-center space-y-2">
+                        <p class="text-sm font-bold text-slate-700">Aún no tienes movimientos registrados</p>
+                        <p class="text-xs text-slate-400">Toca el botón verde <strong>"+"</strong> abajo para registrar tu primer movimiento de hoy.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = recent.map(tx => createTransactionCard(tx, true)).join('');
+        }
+
+        function renderSavingsHistory() {
+            const container = document.getElementById('savingsHistoryList');
+            const savingsTxs = [...appState.transactions]
+                .filter(tx => tx.type === 'ahorro_in' || tx.type === 'ahorro_out')
+                .sort((a, b) => b.createdAt - a.createdAt);
+
+            if (savingsTxs.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white p-5 rounded-2xl border border-dashed border-slate-200 text-center">
+                        <p class="text-xs text-slate-500">Aquí aparecerán los envíos a ahorro y retiros de ahorro.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = savingsTxs.map(tx => createTransactionCard(tx, true)).join('');
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('fullHistoryList');
+            const search = (document.getElementById('historySearch').value || '').toLowerCase().trim();
+            const currFilter = document.getElementById('filterCurrency').value;
+            const typeFilter = document.getElementById('filterType').value;
+
+            const filtered = appState.transactions.filter(tx => {
+                if (currFilter !== 'ALL' && tx.currency !== currFilter) return false;
+                if (typeFilter === 'entrada' && tx.type !== 'entrada') return false;
+                if (typeFilter === 'salida' && tx.type !== 'salida') return false;
+                if (typeFilter === 'ahorro' && tx.type !== 'ahorro_in' && tx.type !== 'ahorro_out') return false;
+                if (search) {
+                    const descMatch = (tx.description || '').toLowerCase().includes(search);
+                    const noteMatch = (tx.note || '').toLowerCase().includes(search);
+                    if (!descMatch && !noteMatch) return false;
+                }
+                return true;
+            });
+
+            filtered.sort((a, b) => {
+                if (a.date !== b.date) return b.date.localeCompare(a.date);
+                return b.createdAt - a.createdAt;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white p-8 rounded-2xl text-center border border-slate-100">
+                        <p class="text-sm font-semibold text-slate-500">No hay movimientos que coincidan con el filtro.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const groups = {};
+            filtered.forEach(tx => {
+                if (!groups[tx.date]) groups[tx.date] = [];
+                groups[tx.date].push(tx);
+            });
+
+            let html = '';
+            Object.keys(groups).forEach(date => {
+                html += `
+                    <div class="space-y-2">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider px-1">${formatFriendlyDate(date)}</p>
+                        <div class="space-y-2">
+                            ${groups[date].map(tx => createTransactionCard(tx, false)).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        // ============================================================
+        // 6. FORMULARIO DE REGISTRO Y DESCRIPCIONES PERSONALIZADAS
+        // ============================================================
+        function selectTxType(type) {
+            document.getElementById('txType').value = type;
+
+            document.querySelectorAll('.tx-type-btn').forEach(btn => {
+                btn.classList.remove(
+                    'border-emerald-500', 'bg-emerald-50', 'text-emerald-800',
+                    'border-rose-500', 'bg-rose-50', 'text-rose-800',
+                    'border-teal-600', 'bg-teal-50', 'text-teal-900',
+                    'border-blue-500', 'bg-blue-50', 'text-blue-800'
+                );
+                btn.classList.add('border-slate-200', 'bg-white', 'text-slate-600');
+            });
+
+            const activeBtn = document.getElementById('btn-type-' + type);
+            const hint = document.getElementById('txTypeHint');
+
+            if (type === 'entrada') {
+                activeBtn.classList.replace('border-slate-200', 'border-emerald-500');
+                activeBtn.classList.replace('bg-white', 'bg-emerald-50');
+                activeBtn.classList.replace('text-slate-600', 'text-emerald-800');
+                hint.className = "text-xs bg-emerald-50 text-emerald-800 p-3 rounded-xl font-medium border border-emerald-100";
+                hint.textContent = "Suma dinero a tu saldo disponible en la moneda elegida.";
+            } else if (type === 'salida') {
+                activeBtn.classList.replace('border-slate-200', 'border-rose-500');
+                activeBtn.classList.replace('bg-white', 'bg-rose-50');
+                activeBtn.classList.replace('text-slate-600', 'text-rose-800');
+                hint.className = "text-xs bg-rose-50 text-rose-800 p-3 rounded-xl font-medium border border-rose-100";
+                hint.textContent = "Resta dinero de tu saldo disponible (ideal también para registrar la salida al cambiar a otra moneda).";
+            } else if (type === 'ahorro_in') {
+                activeBtn.classList.replace('border-slate-200', 'border-teal-600');
+                activeBtn.classList.replace('bg-white', 'bg-teal-50');
+                activeBtn.classList.replace('text-slate-600', 'text-teal-900');
+                hint.className = "text-xs bg-teal-50 text-teal-900 p-3 rounded-xl font-medium border border-teal-100";
+                hint.textContent = "Pasa dinero a tu apartado de ahorro y lo registra como Salida en el saldo contable de esta moneda.";
+                setCategoryIfExists("Envío a ahorro");
+            } else if (type === 'ahorro_out') {
+                activeBtn.classList.replace('border-slate-200', 'border-blue-500');
+                activeBtn.classList.replace('bg-white', 'bg-blue-50');
+                activeBtn.classList.replace('text-slate-600', 'text-blue-800');
+                hint.className = "text-xs bg-blue-50 text-blue-800 p-3 rounded-xl font-medium border border-blue-100";
+                hint.textContent = "Retira dinero de tus ahorros hacia tu saldo disponible.";
+                setCategoryIfExists("Retiro de ahorro");
+            }
+        }
+
+        function selectCurrency(curr) {
+            document.getElementById('txCurrency').value = curr;
+            document.querySelectorAll('.curr-btn').forEach(btn => {
+                btn.classList.remove('border-navy-900', 'bg-navy-900', 'text-white');
+                btn.classList.add('border-slate-200', 'bg-white', 'text-slate-700');
+            });
+
+            const active = document.getElementById('btn-curr-' + curr);
+            active.classList.replace('border-slate-200', 'border-navy-900');
+            active.classList.replace('bg-white', 'bg-navy-900');
+            active.classList.replace('text-slate-700', 'text-white');
+
+            document.getElementById('amountPrefix').textContent = curr === 'VES' ? 'Bs.' : '$';
+
+            const vesBankBox = document.getElementById('vesBankFieldContainer');
+            if (vesBankBox) {
+                vesBankBox.classList.toggle('hidden', curr !== 'VES');
+            }
+        }
+
+        function setCategoryIfExists(catName) {
+            const select = document.getElementById('txDescription');
+            for (let i = 0; i < select.options.length; i++) {
+                if (select.options[i].value === catName) {
+                    select.selectedIndex = i;
+                    break;
+                }
+            }
+        }
+
+        function renderCategoriesDropdown() {
+            const select = document.getElementById('txDescription');
+            const currentVal = select.value;
+            select.innerHTML = appState.categories.map(cat =>
+                `<option value="${escapeHTML(cat)}">${escapeHTML(cat)}</option>`
+            ).join('');
+            if (currentVal && appState.categories.includes(currentVal)) {
+                select.value = currentVal;
+            }
+        }
+
+        function toggleNewCategoryBox() {
+            const box = document.getElementById('newCategoryBox');
+            box.classList.toggle('hidden');
+            if (!box.classList.contains('hidden')) {
+                document.getElementById('newCategoryInput').focus();
+            }
+        }
+
+        function addNewCategory() {
+            const input = document.getElementById('newCategoryInput');
+            const name = input.value.trim();
+            if (!name) return;
+
+            if (!appState.categories.includes(name)) {
+                appState.categories.unshift(name);
+                saveState();
+                renderCategoriesDropdown();
+                renderCategoriesManager();
+            }
+
+            document.getElementById('txDescription').value = name;
+            input.value = '';
+            document.getElementById('newCategoryBox').classList.add('hidden');
+            showToast(`Descripción "${name}" guardada`);
+        }
+
+        function renderCategoriesManager() {
+            const container = document.getElementById('categoriesManagerList');
+            container.innerHTML = appState.categories.map((cat, idx) => `
+                <span class="inline-flex items-center gap-1.5 bg-slate-100 text-slate-700 text-xs font-medium px-2.5 py-1 rounded-lg">
+                    ${escapeHTML(cat)}
+                    ${appState.categories.length > 1 ? `<button type="button" onclick="removeCategory(${idx})" class="text-slate-400 hover:text-rose-600 font-bold">×</button>` : ''}
+                </span>
+            `).join('');
+        }
+
+        function removeCategory(index) {
+            appState.categories.splice(index, 1);
+            saveState();
+            renderCategoriesDropdown();
+            renderCategoriesManager();
+        }
+
+        function handleTransactionSubmit(e) {
+            e.preventDefault();
+            const type = document.getElementById('txType').value;
+            const currency = document.getElementById('txCurrency').value;
+            const amount = parseDecimalAmount(document.getElementById('txAmount').value);
+            const description = document.getElementById('txDescription').value;
+            const note = document.getElementById('txNote').value.trim();
+            const date = document.getElementById('txDate').value || getTodayISO();
+            const selectedBank = currency === 'VES'
+                ? (document.getElementById('txBank').value || appState.vesBanks[0] || "Banco de Venezuela")
+                : null;
+
+            if (isNaN(amount) || amount <= 0) {
+                showToast("Ingresa un monto mayor a cero");
+                return;
+            }
+
+            const newTx = {
+                id: 'tx_' + Date.now(),
+                type: type,
+                currency: currency,
+                amount: amount,
+                description: description,
+                note: note,
+                date: date,
+                createdAt: Date.now()
+            };
+
+            if (selectedBank) {
+                newTx.bank = selectedBank;
+            }
+
+            appState.transactions.push(newTx);
+
+            document.getElementById('txAmount').value = '';
+            document.getElementById('txNote').value = '';
+            document.getElementById('txDate').value = getTodayISO();
+
+            saveState();
+            updateAllUI();
+            showToast("Movimiento guardado");
+
+            if (type === 'ahorro_in' || type === 'ahorro_out') {
+                switchTab('ahorros');
+            } else if (currency === 'VES') {
+                activeLedgerCurrency = 'VES';
+                activeLedgerBank = selectedBank;
+                renderCurrencyLedger('VES', selectedBank);
+                switchTab('bancos-ves');
+            } else {
+                activeLedgerCurrency = currency;
+                activeLedgerBank = null;
+                renderCurrencyLedger(currency);
+                switchTab('saldos');
+            }
+        }
+
+        // ============================================================
+        // 7. NAVEGACIÓN, ACCIONES RÁPIDAS Y MODALES
+        // ============================================================
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-view').forEach(sec => sec.classList.add('hidden'));
+            const targetView = document.getElementById('view-' + tabName);
+            if (targetView) targetView.classList.remove('hidden');
+
+            const navTab = (tabName === 'contable' || tabName === 'bancos-ves') ? 'saldos' : tabName;
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-navy-900', 'font-bold');
+                btn.classList.add('text-slate-400', 'font-medium');
+            });
+
+            const activeNav = document.getElementById('nav-' + navTab);
+            if (activeNav) {
+                activeNav.classList.remove('text-slate-400', 'font-medium');
+                activeNav.classList.add('text-navy-900', 'font-bold');
+            }
+
+            if (tabName === 'registrar') {
+                const dateInput = document.getElementById('txDate');
+                if (!dateInput.value) dateInput.value = getTodayISO();
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function quickAction(currency, bankName = null) {
+            switchTab('registrar');
+            document.getElementById('txDate').value = getTodayISO();
+            selectTxType('entrada');
+            selectCurrency(currency);
+            if (currency === 'VES' && bankName) {
+                const bankSelect = document.getElementById('txBank');
+                if (bankSelect) bankSelect.value = bankName;
+            }
+            setTimeout(() => document.getElementById('txAmount').focus(), 150);
+        }
+
+        function quickSavingsAction(currency, actionType) {
+            switchTab('registrar');
+            document.getElementById('txDate').value = getTodayISO();
+            selectTxType(actionType);
+            selectCurrency(currency);
+            setTimeout(() => document.getElementById('txAmount').focus(), 150);
+        }
+
+        function askDeleteTransaction(id) {
+            txToDeleteId = id;
+            openModal('deleteTxModal');
+        }
+
+        function confirmDeleteTransaction() {
+            if (!txToDeleteId) return;
+            appState.transactions = appState.transactions.filter(tx => tx.id !== txToDeleteId);
+            txToDeleteId = null;
+            saveState();
+            updateAllUI();
+            closeModal('deleteTxModal');
+            showToast("Movimiento eliminado");
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+            if (id === 'settingsModal') hideResetConfirm();
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = message;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2400);
+        }
+
+        // ============================================================
+        // 8. RESPALDO (EXPORTAR / IMPORTAR / REINICIAR)
+        // ============================================================
+        function exportBackup() {
+            const dataStr = JSON.stringify(appState, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `respaldo_billetera_3m_${getTodayISO()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast("Copia de seguridad descargada");
+        }
+
+        function importBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported && Array.isArray(imported.transactions)) {
+                        appState.transactions = imported.transactions;
+                        if (Array.isArray(imported.categories) && imported.categories.length > 0) {
+                            appState.categories = imported.categories;
+                        }
+                        if (Array.isArray(imported.vesBanks) && imported.vesBanks.length > 0) {
+                            appState.vesBanks = imported.vesBanks;
+                        }
+                        saveState();
+                        updateAllUI();
+                        closeModal('settingsModal');
+                        showToast("Datos restaurados con éxito");
+                    } else {
+                        showToast("Archivo no válido");
+                    }
+                } catch (err) {
+                    showToast("Error al leer el archivo");
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function showResetConfirm() {
+            document.getElementById('resetStep1').classList.add('hidden');
+            document.getElementById('resetStep2').classList.remove('hidden');
+        }
+
+        function hideResetConfirm() {
+            document.getElementById('resetStep2').classList.add('hidden');
+            document.getElementById('resetStep1').classList.remove('hidden');
+        }
+
+        function resetAllData() {
+            appState = {
+                transactions: [],
+                categories: [...DEFAULT_CATEGORIES],
+                vesBanks: [...DEFAULT_VES_BANKS]
+            };
+            saveState();
+            updateAllUI();
+            closeModal('settingsModal');
+            showToast("Datos borrados");
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                "'": '&#39;',
+                '"': '&quot;'
+            }[tag]));
+        }
+
+        function escapeJSString(str) {
+            if (!str) return '';
+            return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+
+        // ============================================================
+        // 9. INICIALIZACIÓN
+        // ============================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+
+            const options = { weekday: 'long', day: 'numeric', month: 'long' };
+            const formattedHeader = new Date().toLocaleDateString('es-ES', options);
+            document.getElementById('headerDate').textContent =
+                formattedHeader.charAt(0).toUpperCase() + formattedHeader.slice(1);
+            document.getElementById('txDate').value = getTodayISO();
+
+            selectTxType('entrada');
+            selectCurrency('USD');
+
+            renderDailyQuote();
+            updateAllUI();
+        });
+    </script>
+</body>
+</html>
